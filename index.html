@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSA Quest — The Algorithm Arcade</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#11142a;
+    --bg-soft:#171b38;
+    --surface:#1f2547;
+    --surface-2:#2a3163;
+    --border:#343c6f;
+    --text:#eef0fa;
+    --text-muted:#8b93bf;
+    --accent:#ffc94a;
+    --accent-2:#5cd6c0;
+    --accent-3:#8b7cf6;
+    --danger:#ff5c7a;
+    --radius:14px;
+    --radius-sm:9px;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    background-color:var(--bg);
+    color:var(--text);
+    background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.045) 1px, transparent 0);
+    background-size: 26px 26px;
+    min-height:100vh;
+  }
+
+  #app{max-width:880px; margin:0 auto; padding:20px 20px 60px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 0 6px; flex-wrap:wrap; gap:10px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    font-family:var(--font-mono); color:var(--accent-2);
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:5px 9px; font-size:1rem; line-height:1;
+  }
+  .brand-name{font-family:var(--font-display); font-weight:700; font-size:1.35rem; letter-spacing:-0.01em;}
+
+  .points-display{display:flex; flex-direction:column; align-items:flex-end; font-family:var(--font-mono);}
+  .points-label{font-size:0.62rem; letter-spacing:0.18em; color:var(--text-muted);}
+  .points-value{font-size:1.55rem; font-weight:700; color:var(--accent);}
+
+  /* ---------- Reward chain ---------- */
+  .node-chain-wrap{overflow-x:auto; padding:10px 2px 18px; -webkit-overflow-scrolling:touch;}
+  .node-chain{display:flex; align-items:center; min-width:max-content; padding:14px 6px 26px;}
+  .chain-connector{
+    height:4px; width:42px; background:var(--border); border-radius:2px;
+    position:relative; overflow:hidden; flex-shrink:0;
+  }
+  .chain-connector-fill{
+    position:absolute; left:0; top:0; height:100%; background:var(--accent);
+    border-radius:2px; transition:width 0.7s ease; width:0%;
+  }
+  .chain-node{
+    width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:1.25rem; flex-shrink:0; border:2px solid var(--border); background:var(--surface);
+    position:relative; transition: all .3s; cursor:default;
+  }
+  .chain-node.unlocked{
+    border-color:var(--accent);
+    background:linear-gradient(135deg,var(--surface-2),var(--surface));
+    box-shadow:0 0 16px rgba(255,201,74,0.35);
+  }
+  .chain-node.locked{color:var(--text-muted); opacity:0.55; font-size:1rem;}
+  .chain-node-label{
+    position:absolute; top:52px; left:50%; transform:translateX(-50%);
+    font-family:var(--font-mono); font-size:0.58rem; color:var(--text-muted); white-space:nowrap;
+  }
+
+  /* ---------- Layout / screens ---------- */
+  main{margin-top:6px;}
+  .screen{display:none;}
+  .screen.active{display:block; animation: fadeIn .35s ease;}
+
+  .panel{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:30px;}
+  @media (max-width:560px){ .panel{padding:20px;} }
+
+  .eyebrow{
+    font-family:var(--font-mono); font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase;
+    color:var(--accent-2); margin:0 0 10px;
+  }
+  .hero-title{
+    font-family:var(--font-display); font-size:clamp(1.9rem,6vw,3rem); font-weight:700;
+    line-height:1.12; margin:0 0 14px;
+  }
+  .hero-title .accent{color:var(--accent-2);}
+  .hero-sub{color:var(--text-muted); font-size:1.02rem; max-width:540px; margin:0 0 26px; line-height:1.6;}
+
+  .rules-list{list-style:none; padding:0; margin:0 0 28px; display:grid; gap:12px;}
+  .rules-list li{display:flex; gap:12px; align-items:flex-start; font-size:0.95rem; line-height:1.5;}
+  .rules-list .num{
+    font-family:var(--font-mono); font-weight:700; color:var(--accent-2);
+    background:var(--bg-soft); border:1px solid var(--border); border-radius:6px;
+    width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:0.8rem;
+  }
+
+  .status-row{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:26px;}
+  .status-chip{
+    background:var(--bg-soft); border:1px solid var(--border); border-radius:999px;
+    padding:8px 16px; font-size:0.85rem; display:flex; align-items:center; gap:8px;
+  }
+  .status-chip strong{color:var(--accent); font-family:var(--font-mono);}
+
+  .actions{display:flex; gap:14px; flex-wrap:wrap;}
+
+  .btn{
+    font-family:var(--font-display); font-weight:600; font-size:0.98rem;
+    padding:14px 28px; border-radius:999px; border:none; cursor:pointer;
+    transition: transform .15s, box-shadow .15s, color .15s, border-color .15s;
+  }
+  .btn-primary{background:var(--accent); color:#1a1f3a;}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 8px 24px rgba(255,201,74,.25);}
+  .btn-secondary{background:transparent; border:1px solid var(--border); color:var(--text);}
+  .btn-secondary:hover{border-color:var(--accent-2); color:var(--accent-2);}
+  .btn:focus-visible, .option:focus-visible, .chain-node:focus-visible{
+    outline:2px solid var(--accent-2); outline-offset:2px;
+  }
+  .btn:disabled{opacity:0.5; cursor:default; transform:none; box-shadow:none;}
+
+  /* ---------- Quiz screen ---------- */
+  .quiz-header{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+    font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;
+  }
+  .streak-badge{color:var(--accent-3); font-weight:700;}
+  .streak-fire{display:inline-block; animation:pulse 1s infinite;}
+
+  .timer-wrap{margin-bottom:18px;}
+  .timer-meta{display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;}
+  .timer-bar{height:6px; background:var(--surface-2); border-radius:3px; overflow:hidden;}
+  .timer-fill{height:100%; background:var(--accent-2); transition:width 1s linear, background-color .3s; width:100%;}
+  .timer-fill.low{background:var(--danger);}
+
+  .quiz-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  .quiz-card-top{
+    display:flex; align-items:center; gap:8px; padding:10px 16px; background:var(--bg-soft);
+    border-bottom:1px solid var(--border); font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);
+  }
+  .dot{width:10px; height:10px; border-radius:50%;}
+  .dot.red{background:#ff5c5c;} .dot.yellow{background:#ffd866;} .dot.green{background:#5cd68c;}
+  .quiz-filename{margin-left:6px;}
+  .quiz-diff{margin-left:auto; text-transform:uppercase; letter-spacing:0.1em;}
+  .quiz-diff.easy{color:var(--accent-2);}
+  .quiz-diff.medium{color:var(--accent);}
+  .quiz-diff.hard{color:var(--danger);}
+
+  .quiz-card-body{padding:28px;}
+  @media (max-width:560px){ .quiz-card-body{padding:18px;} }
+  .question-text{font-family:var(--font-display); font-size:1.28rem; font-weight:600; margin:0 0 24px; line-height:1.45;}
+
+  .options-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media (max-width:600px){ .options-grid{grid-template-columns:1fr;} }
+
+  .option{
+    display:flex; align-items:center; gap:12px; text-align:left;
+    background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:14px 16px; color:var(--text); font-family:var(--font-body); font-size:0.95rem;
+    cursor:pointer; transition:all .15s; width:100%;
+  }
+  .option:hover:not(.disabled){border-color:var(--accent-2); transform:translateY(-1px);}
+  .option .opt-letter{
+    font-family:var(--font-mono); font-weight:700; color:var(--text-muted); width:22px; flex-shrink:0;
+  }
+  .option.correct{border-color:var(--accent-2); background:rgba(92,214,192,0.12);}
+  .option.correct .opt-letter{color:var(--accent-2);}
+  .option.incorrect{border-color:var(--danger); background:rgba(255,92,122,0.12);}
+  .option.incorrect .opt-letter{color:var(--danger);}
+  .option.disabled{cursor:default;}
+  .option.disabled:not(.correct):not(.incorrect){opacity:0.55;}
+
+  .feedback{
+    margin-top:20px; padding:16px 18px; border-radius:var(--radius-sm); border:1px solid var(--border);
+    background:var(--bg-soft); animation:popIn .3s ease;
+  }
+  .feedback.correct{border-color:var(--accent-2);}
+  .feedback.incorrect{border-color:var(--danger);}
+  .feedback-title{font-family:var(--font-display); font-weight:700; margin:0 0 6px; font-size:1.02rem;}
+  .feedback-title.correct{color:var(--accent-2);}
+  .feedback-title.incorrect{color:var(--danger);}
+  .feedback-exp{color:var(--text-muted); font-size:0.9rem; margin:0; line-height:1.55;}
+  .feedback-points{font-family:var(--font-mono); font-weight:700; color:var(--accent);}
+
+  .quiz-footer{display:flex; justify-content:flex-end; margin-top:20px;}
+
+  /* ---------- Results screen ---------- */
+  .results-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:24px 0;}
+  @media (max-width:480px){ .results-grid{grid-template-columns:1fr 1fr; gap:10px;} }
+  .stat-card{background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; text-align:center;}
+  .stat-value{font-family:var(--font-mono); font-size:1.55rem; font-weight:700; color:var(--accent);}
+  .stat-label{font-size:0.7rem; color:var(--text-muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:6px;}
+
+  .unlock-note{
+    margin-top:18px; padding:14px 16px; border-radius:var(--radius-sm); border:1px dashed var(--accent);
+    font-size:0.9rem; color:var(--accent); background:rgba(255,201,74,0.06);
+  }
+
+  /* ---------- Gift gallery ---------- */
+  .gift-grid{display:grid; gap:14px; margin-top:22px;}
+  .gift-card{
+    display:flex; gap:16px; align-items:center; background:var(--bg-soft); border:1px solid var(--border);
+    border-radius:var(--radius); padding:16px 18px; opacity:0.55; transition:opacity .3s, border-color .3s;
+  }
+  .gift-card.unlocked{opacity:1; border-color:var(--accent);}
+  .gift-icon{
+    font-size:1.9rem; width:54px; height:54px; display:flex; align-items:center; justify-content:center;
+    background:var(--surface); border-radius:50%; flex-shrink:0; border:1px solid var(--border);
+  }
+  .gift-card.unlocked .gift-icon{
+    background:linear-gradient(135deg,var(--surface-2),var(--surface));
+    box-shadow:0 0 16px rgba(255,201,74,.3); border-color:var(--accent);
+  }
+  .gift-info{flex:1; min-width:0;}
+  .gift-name{font-family:var(--font-display); font-weight:700; margin:0; font-size:1.02rem;}
+  .gift-desc{color:var(--text-muted); font-size:0.85rem; margin:4px 0 0; line-height:1.5;}
+  .gift-meta{font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); text-align:right; flex-shrink:0;}
+  .gift-meta .threshold{color:var(--accent); display:block; font-size:0.95rem; font-weight:700;}
+  .gift-meta .status{text-transform:uppercase; letter-spacing:0.1em; margin-top:4px; display:block;}
+  .gift-card.unlocked .gift-meta .status{color:var(--accent-2);}
+
+  .next-reward-banner{
+    margin-bottom:22px; padding:14px 18px; border-radius:var(--radius-sm); border:1px solid var(--border);
+    background:var(--bg-soft); font-size:0.9rem; color:var(--text-muted);
+  }
+  .next-reward-banner strong{color:var(--accent); font-family:var(--font-mono);}
+
+  /* ---------- Misc ---------- */
+  .back-link{
+    display:inline-flex; align-items:center; gap:6px; background:none; border:none; cursor:pointer;
+    color:var(--text-muted); font-family:var(--font-body); font-size:0.9rem; padding:0; margin-bottom:18px;
+  }
+  .back-link:hover{color:var(--accent-2);}
+
+  .reset-row{display:flex; justify-content:center; margin-top:30px;}
+  .reset-link{
+    background:none; border:none; color:var(--text-muted); font-size:0.78rem; text-decoration:underline;
+    cursor:pointer; font-family:var(--font-body);
+  }
+  .reset-link:hover{color:var(--danger);}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(8,10,22,0.72); display:flex; align-items:center; justify-content:center;
+    z-index:50; opacity:0; pointer-events:none; transition:opacity .25s; padding:20px;
+  }
+  .modal-overlay.active{opacity:1; pointer-events:auto;}
+  .modal-card{
+    background:var(--surface); border:1px solid var(--accent); border-radius:var(--radius);
+    padding:34px 30px; max-width:340px; text-align:center; transform:scale(.85); transition:transform .3s;
+    box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  }
+  .modal-overlay.active .modal-card{transform:scale(1); animation:popIn .35s ease;}
+  .modal-icon{font-size:3.4rem; margin-bottom:10px;}
+  .modal-eyebrow{
+    font-family:var(--font-mono); font-size:0.68rem; color:var(--accent); text-transform:uppercase;
+    letter-spacing:0.2em; margin:0 0 6px;
+  }
+  .modal-title{font-family:var(--font-display); font-size:1.25rem; margin:0 0 10px;}
+  .modal-desc{color:var(--text-muted); font-size:0.9rem; margin:0 0 22px; line-height:1.55;}
+
+  /* ---------- Confetti ---------- */
+  #confetti-layer{position:fixed; inset:0; pointer-events:none; z-index:60; overflow:hidden;}
+  .confetti-piece{position:absolute; top:-12px; width:8px; height:14px; opacity:.9; border-radius:2px;}
+
+  /* ---------- Animations ---------- */
+  @keyframes fadeIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+  @keyframes popIn{from{opacity:0; transform:scale(.92);} to{opacity:1; transform:scale(1);}}
+  @keyframes pulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.2);}}
+  @keyframes confettiFall{to{transform:translateY(110vh) rotate(540deg); opacity:0;}}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">{ }</span>
+      <span class="brand-name">DSA Quest</span>
+    </div>
+    <div class="points-display">
+      <span class="points-label">TOTAL POINTS</span>
+      <span class="points-value" id="points-value">0</span>
+    </div>
+  </header>
+
+  <div class="node-chain-wrap">
+    <div class="node-chain" id="node-chain"></div>
+  </div>
+
+  <main id="main">
+
+    <!-- HOME SCREEN -->
+    <section id="screen-home" class="screen active">
+      <div class="panel">
+        <p class="eyebrow">// algorithm arcade</p>
+        <h1 class="hero-title">Traverse the chain.<br>Collect the <span class="accent">rewards</span>.</h1>
+        <p class="hero-sub">Test your data structures &amp; algorithms knowledge in quick rounds. Every correct
+          answer pushes your pointer further along the reward chain above — reach each node to unlock a new prize.</p>
+
+        <ul class="rules-list">
+          <li><span class="num">1</span><span>Each round has 12 questions pulled from arrays, trees, graphs, sorting, hashing, DP and more.</span></li>
+          <li><span class="num">2</span><span>You get up to 25 seconds per question. Easy questions are worth 10 pts, medium 15 pts, hard 20 pts.</span></li>
+          <li><span class="num">3</span><span>Chain together correct answers — 3 in a row gives a 1.5x bonus, 6 in a row gives a 2x bonus.</span></li>
+          <li><span class="num">4</span><span>Your total points carry over between rounds and unlock the rewards on the chain above.</span></li>
+        </ul>
+
+        <div class="status-row">
+          <div class="status-chip">Rank: <strong id="home-rank">Rookie Coder</strong></div>
+          <div class="status-chip" id="home-next-reward-chip">Next reward: <strong id="home-next-reward">—</strong></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-start">Start a Round</button>
+          <button class="btn btn-secondary" id="btn-view-gifts">View Reward Chain</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ SCREEN -->
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-header">
+        <span id="quiz-progress">QUESTION 01 / 12</span>
+        <span class="streak-badge" id="quiz-streak"><span class="streak-fire">🔥</span> Streak: 0 (x1)</span>
+      </div>
+
+      <div class="timer-wrap">
+        <div class="timer-meta">
+          <span>time left</span>
+          <span id="timer-text">25s</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="quiz-card-top">
+          <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          <span class="quiz-filename" id="quiz-filename">question_01.dsa</span>
+          <span class="quiz-diff easy" id="quiz-diff">easy</span>
+        </div>
+        <div class="quiz-card-body">
+          <p class="question-text" id="question-text">Loading question…</p>
+          <div class="options-grid" id="options-grid"></div>
+          <div id="feedback-area"></div>
+        </div>
+      </div>
+
+      <div class="quiz-footer">
+        <button class="btn btn-primary" id="btn-next" style="display:none;">Next Question</button>
+      </div>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="screen-results" class="screen">
+      <div class="panel">
+        <p class="eyebrow">// round complete</p>
+        <h1 class="hero-title">Nice traversal!</h1>
+        <p class="hero-sub" id="results-summary">Here's how this round went.</p>
+
+        <div class="results-grid">
+          <div class="stat-card"><div class="stat-value" id="res-correct">0/12</div><div class="stat-label">Correct</div></div>
+          <div class="stat-card"><div class="stat-value" id="res-accuracy">0%</div><div class="stat-label">Accuracy</div></div>
+          <div class="stat-card"><div class="stat-value" id="res-earned">+0</div><div class="stat-label">Points Earned</div></div>
+          <div class="stat-card"><div class="stat-value" id="res-best-streak">0</div><div class="stat-label">Best Streak</div></div>
+        </div>
+
+        <div id="unlock-note-wrap"></div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-play-again">Play Again</button>
+          <button class="btn btn-secondary" id="btn-results-home">Back to Home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GIFT GALLERY SCREEN -->
+    <section id="screen-gifts" class="screen">
+      <button class="back-link" id="btn-gifts-back">← Back to Home</button>
+      <div class="panel">
+        <p class="eyebrow">// reward chain</p>
+        <h1 class="hero-title">Your collection</h1>
+        <p class="hero-sub">Every node on the chain unlocks at a points milestone. Keep playing rounds to light them all up.</p>
+
+        <div class="next-reward-banner" id="gifts-next-banner"></div>
+
+        <div class="gift-grid" id="gift-grid"></div>
+
+        <div class="reset-row">
+          <button class="reset-link" id="btn-reset">Reset all progress</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Gift unlock modal -->
+<div class="modal-overlay" id="gift-modal">
+  <div class="modal-card">
+    <div class="modal-icon" id="modal-icon">🎁</div>
+    <p class="modal-eyebrow">Reward unlocked</p>
+    <h2 class="modal-title" id="modal-title">Gift Name</h2>
+    <p class="modal-desc" id="modal-desc">Description goes here.</p>
+    <button class="btn btn-primary" id="modal-close">Awesome!</button>
+  </div>
+</div>
+
+<div id="confetti-layer"></div>
+
+<script>
+(function(){
+
+  /* ===================== DATA ===================== */
+
+  const QUESTIONS = [
+    {q:"What is the time complexity of accessing an element in an array by its index?", options:["O(1)","O(n)","O(log n)","O(n\u00B2)"], correct:0, diff:"easy", exp:"Arrays support random access, so jumping straight to an index takes constant time regardless of array size."},
+    {q:"Which data structure follows the LIFO (Last In, First Out) principle?", options:["Queue","Stack","Linked List","Tree"], correct:1, diff:"easy", exp:"A stack only allows adding and removing from the top, so the last item pushed is the first one popped."},
+    {q:"Which data structure follows the FIFO (First In, First Out) principle?", options:["Stack","Queue","Heap","Graph"], correct:1, diff:"easy", exp:"A queue adds items at the back and removes them from the front, preserving arrival order."},
+    {q:"What is the worst-case time complexity of binary search on a sorted array of n elements?", options:["O(n)","O(log n)","O(n log n)","O(1)"], correct:1, diff:"medium", exp:"Binary search halves the search space each step, giving a logarithmic number of comparisons."},
+    {q:"In a singly linked list, each node stores its data and a reference to:", options:["The previous node","The head node","The next node","The root node"], correct:2, diff:"easy", exp:"Singly linked list nodes only point forward, to the next node in the sequence."},
+    {q:"What is the average-case time complexity of a lookup in a well-implemented hash table?", options:["O(1)","O(n)","O(log n)","O(n\u00B2)"], correct:0, diff:"medium", exp:"With a good hash function and load factor, lookups land directly on the right bucket on average."},
+    {q:"Which binary tree traversal visits the left subtree, then the root, then the right subtree?", options:["Pre-order","In-order","Post-order","Level-order"], correct:1, diff:"medium", exp:"In-order traversal visits left, root, right — and on a binary search tree this yields sorted order."},
+    {q:"Which sorting algorithm repeatedly steps through a list and swaps adjacent elements that are out of order?", options:["Quick sort","Bubble sort","Merge sort","Heap sort"], correct:1, diff:"easy", exp:"Bubble sort makes repeated passes, swapping neighboring out-of-order pairs until the list is sorted."},
+    {q:"What is the time complexity of merge sort in both the average and worst case?", options:["O(n)","O(n log n)","O(n\u00B2)","O(log n)"], correct:1, diff:"medium", exp:"Merge sort always splits the array in half and merges in linear time, giving O(n log n) regardless of input order."},
+    {q:"What is the worst-case time complexity of quicksort?", options:["O(n log n)","O(n)","O(n\u00B2)","O(log n)"], correct:2, diff:"hard", exp:"If the pivot choices repeatedly produce unbalanced partitions (e.g. always picking the smallest or largest element), quicksort degrades to O(n\u00B2)."},
+    {q:"An in-order traversal of a binary search tree produces the elements in:", options:["Random order","Reverse sorted order","Sorted order","Level order"], correct:2, diff:"medium", exp:"Because every left subtree holds smaller values and every right subtree holds larger ones, visiting left-root-right yields ascending order."},
+    {q:"Which data structure is typically used to implement an efficient priority queue?", options:["Array","Linked List","Heap","Stack"], correct:2, diff:"medium", exp:"A binary heap keeps the highest (or lowest) priority element at the root, giving O(log n) insert and remove operations."},
+    {q:"What does DFS stand for in graph traversal?", options:["Depth First Search","Direct Field Search","Dual Field Sort","Distance Function Sort"], correct:0, diff:"easy", exp:"DFS explores as far as possible along each branch before backtracking."},
+    {q:"Which graph traversal algorithm typically relies on a queue data structure?", options:["DFS","BFS","In-order traversal","Post-order traversal"], correct:1, diff:"easy", exp:"Breadth-first search visits nodes level by level, using a queue to track which node to explore next."},
+    {q:"For a recursive algorithm with no extra data structures, recursion depth n produces a space complexity of:", options:["O(1)","O(n)","O(n\u00B2)","O(log n)"], correct:1, diff:"medium", exp:"Each recursive call adds a frame to the call stack, so depth n means n stack frames in use."},
+    {q:"Dynamic programming is most useful for problems that exhibit:", options:["No repeating subproblems","Overlapping subproblems and optimal substructure","Only greedy choices","Purely random inputs"], correct:1, diff:"medium", exp:"DP stores solutions to subproblems so they aren't recomputed, which only pays off when subproblems overlap and combine into an optimal solution."},
+    {q:"What is the time complexity of the Floyd-Warshall algorithm for all-pairs shortest paths on a graph with V vertices?", options:["O(V)","O(V\u00B2)","O(V\u00B3)","O(V log V)"], correct:2, diff:"hard", exp:"Floyd-Warshall uses three nested loops over all vertices, giving cubic time."},
+    {q:"Which algorithm is the classic choice for single-source shortest paths in a graph with non-negative edge weights?", options:["Kruskal's algorithm","Dijkstra's algorithm","Prim's algorithm","Depth-first search"], correct:1, diff:"medium", exp:"Dijkstra's algorithm greedily expands the closest unvisited vertex, which works correctly when all weights are non-negative."},
+    {q:"Which data structure is best suited for checking whether parentheses in an expression are balanced?", options:["Queue","Stack","Array","Heap"], correct:1, diff:"medium", exp:"Pushing opening brackets and popping them when a matching closing bracket appears naturally tracks nesting."},
+    {q:"What is the maximum number of children a node in a binary tree can have?", options:["1","2","3","Unlimited"], correct:1, diff:"easy", exp:"By definition, a binary tree node has at most two children: a left child and a right child."},
+    {q:"In a hash table, what is the term for the technique used when two different keys map to the same index?", options:["Recursion","Collision resolution","Sorting","Pivoting"], correct:1, diff:"medium", exp:"Collision resolution strategies like chaining or open addressing handle keys that hash to the same bucket."},
+    {q:"What is the time complexity of building a heap from an unsorted array of n elements?", options:["O(n log n)","O(n)","O(n\u00B2)","O(log n)"], correct:1, diff:"hard", exp:"Although each sift-down step is O(log n), most nodes are near the bottom and need little work, so the total cost works out to O(n)."},
+    {q:"Which of the following is NOT considered a linear data structure?", options:["Array","Linked List","Stack","Tree"], correct:3, diff:"easy", exp:"Arrays, linked lists, and stacks arrange elements in a single sequence, while a tree branches into a hierarchy."},
+    {q:"What does 'amortized time complexity' describe?", options:["The worst possible time for any single operation","The average performance per operation across a sequence of operations","The best-case time only","Time complexity that ignores input size"], correct:1, diff:"medium", exp:"Amortized analysis spreads occasional expensive operations (like array resizing) over many cheap ones to give an average cost per operation."},
+    {q:"Which sorting algorithm is stable and guarantees O(n log n) time in the best, average, and worst cases?", options:["Quick sort","Merge sort","Selection sort","Bubble sort"], correct:1, diff:"medium", exp:"Merge sort's divide-and-merge structure gives consistent O(n log n) performance and preserves the relative order of equal elements."},
+    {q:"A circular queue is useful because it:", options:["Allows infinite storage","Efficiently reuses freed space at the front of the queue","Sorts elements automatically","Removes duplicate elements"], correct:1, diff:"easy", exp:"By wrapping the front and rear pointers around a fixed-size buffer, a circular queue reuses slots that have already been dequeued."},
+    {q:"What is the time complexity of inserting an element into a balanced binary search tree, such as an AVL or Red-Black tree?", options:["O(1)","O(log n)","O(n)","O(n log n)"], correct:1, diff:"hard", exp:"Balanced trees keep their height proportional to log n, so insertion (including any rebalancing) takes O(log n)."},
+    {q:"A Trie data structure is primarily optimized for:", options:["Sorting numbers","Searching strings and prefixes efficiently","Finding shortest paths in graphs","Matrix multiplication"], correct:1, diff:"medium", exp:"A Trie organizes strings character by character along shared prefixes, making prefix searches and autocomplete fast."},
+    {q:"Which of the following best describes recursion?", options:["A loop that never terminates","A function that calls itself to solve smaller instances of a problem","A sorting algorithm","A type of array"], correct:1, diff:"easy", exp:"Recursive functions break a problem into smaller subproblems of the same form and call themselves to solve those, with a base case to stop."},
+    {q:"On a sorted array of size n, what time complexity does the two-pointer technique achieve when finding a pair with a given sum?", options:["O(n\u00B2)","O(n)","O(log n)","O(n log n)"], correct:1, diff:"medium", exp:"Moving one pointer from each end inward, and adjusting based on the current sum, scans the array in a single linear pass."},
+    {q:"Which graph representation generally uses less memory for sparse graphs?", options:["Adjacency matrix","Adjacency list","Incidence matrix","A full edge list with duplicates"], correct:1, diff:"medium", exp:"An adjacency list only stores entries for edges that actually exist, whereas a matrix reserves space for every possible pair of vertices."},
+    {q:"Using a good union-find structure, what is the typical time complexity of Kruskal's algorithm for finding a minimum spanning tree with E edges?", options:["O(E)","O(E log E)","O(E\u00B2)","O(V\u00B3)"], correct:1, diff:"hard", exp:"Kruskal's algorithm sorts all edges (O(E log E)) and then processes them with near-constant-time union-find operations."},
+    {q:"What does Big O notation describe?", options:["The exact runtime of an algorithm in seconds","The upper bound on how an algorithm's time or space scales with input size","The programming language used to implement it","The memory address of a variable"], correct:1, diff:"easy", exp:"Big O captures growth rate as input size increases, ignoring constant factors and machine-specific details."},
+    {q:"A doubly linked list differs from a singly linked list because each node also stores a reference to:", options:["The head of the list","The tail of the list","The previous node","A random node"], correct:2, diff:"medium", exp:"Doubly linked list nodes keep pointers in both directions, allowing traversal forward and backward."},
+    {q:"In dynamic programming, what technique is used to avoid recomputing the results of subproblems?", options:["Backtracking","Memoization","Greedy selection","Randomization"], correct:1, diff:"medium", exp:"Memoization stores the results of subproblems the first time they're computed so later calls can reuse them instantly."},
+    {q:"What is the worst-case time complexity of linear search on an array of n elements?", options:["O(1)","O(log n)","O(n)","O(n\u00B2)"], correct:2, diff:"easy", exp:"Linear search checks each element one by one, so in the worst case it examines all n elements."},
+    {q:"In a max-heap, where is the maximum element always located?", options:["At a leaf node","At the root","At the middle index","At the last index of the array"], correct:1, diff:"hard", exp:"The max-heap property requires every parent to be greater than or equal to its children, which forces the largest value to the root."},
+    {q:"Which sorting algorithm repeatedly selects the smallest element from the unsorted portion and moves it to the sorted portion?", options:["Insertion sort","Selection sort","Merge sort","Quick sort"], correct:1, diff:"medium", exp:"Selection sort scans the remaining unsorted elements each pass to find the minimum and places it at the end of the sorted section."},
+    {q:"What is the time complexity of inserting an element at the beginning of a singly linked list?", options:["O(n)","O(1)","O(log n)","O(n\u00B2)"], correct:1, diff:"medium", exp:"Inserting at the head only requires creating a new node and updating one pointer, regardless of list length."},
+    {q:"What is the space complexity of merge sort?", options:["O(1)","O(log n)","O(n)","O(n\u00B2)"], correct:2, diff:"hard", exp:"Merge sort needs additional arrays to merge sorted halves, requiring extra space proportional to the input size."}
+  ];
+
+  const GIFTS = [
+    {threshold:25,  emoji:"🥉", name:"First Pointer",  desc:"Your traversal begins. Awarded for taking the first steps along the chain."},
+    {threshold:75,  emoji:"🎯", name:"Loop Charm",      desc:"For iterating through questions without losing your place."},
+    {threshold:175, emoji:"🌳", name:"Branch Trophy",   desc:"Awarded for mastering traversal across trees and recursion."},
+    {threshold:350, emoji:"⚡", name:"Big-O Badge",     desc:"Your complexity analysis now runs in O(awesome)."},
+    {threshold:600, emoji:"🦉", name:"Sage's Cloak",    desc:"Few players traverse this deep into the chain."},
+    {threshold:900, emoji:"👑", name:"Root Crown",      desc:"You sit at the root of the tree. Legendary status achieved."}
+  ];
+
+  const RANKS = ["Rookie Coder","Code Apprentice","Loop Wrangler","Tree Climber","Graph Voyager","Algorithm Sage","Algorithm Legend"];
+
+  const ROUND_SIZE = 12;
+  const TIME_PER_Q = 25;
+  const BASE_POINTS = {easy:10, medium:15, hard:20};
+  const STORAGE_KEY = "dsa_quest_progress";
+
+  /* ===================== STATE ===================== */
+
+  let state = {
+    totalPoints: 0,
+    unlockedGifts: [],
+    roundQuestions: [],
+    currentIndex: 0,
+    sessionPoints: 0,
+    correctCount: 0,
+    streak: 0,
+    bestStreak: 0,
+    timeLeft: TIME_PER_Q,
+    timerId: null,
+    answered: false,
+    giftQueue: []
+  };
+
+  /* ===================== STORAGE ===================== */
+
+  async function loadProgress(){
+    try{
+      if(window.storage){
+        const res = await window.storage.get(STORAGE_KEY, false);
+        if(res && res.value){
+          const data = JSON.parse(res.value);
+          state.totalPoints = data.totalPoints || 0;
+          state.unlockedGifts = data.unlockedGifts || [];
+        }
+      }
+    }catch(e){
+      // No saved progress yet, or storage unavailable — start fresh.
+    }
+  }
+
+  async function saveProgress(){
+    try{
+      if(window.storage){
+        await window.storage.set(STORAGE_KEY, JSON.stringify({
+          totalPoints: state.totalPoints,
+          unlockedGifts: state.unlockedGifts
+        }), false);
+      }
+    }catch(e){
+      // Progress will still work for this session even if saving fails.
+    }
+  }
+
+  /* ===================== HELPERS ===================== */
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getMultiplier(streak){
+    if(streak >= 6) return 2;
+    if(streak >= 3) return 1.5;
+    return 1;
+  }
+
+  function getRank(totalPoints){
+    const unlockedCount = GIFTS.filter(g => totalPoints >= g.threshold).length;
+    return RANKS[Math.min(unlockedCount, RANKS.length - 1)];
+  }
+
+  function showScreen(id){
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  /* ===================== RENDER: CHAIN & POINTS ===================== */
+
+  function renderPoints(){
+    document.getElementById("points-value").textContent = state.totalPoints;
+  }
+
+  function renderNodeChain(){
+    const chain = document.getElementById("node-chain");
+    let html = "";
+    GIFTS.forEach((gift, i) => {
+      const prevThreshold = i === 0 ? 0 : GIFTS[i-1].threshold;
+      const fill = Math.max(0, Math.min(100, ((state.totalPoints - prevThreshold) / (gift.threshold - prevThreshold)) * 100));
+      html += `<div class="chain-connector"><div class="chain-connector-fill" style="width:${fill}%"></div></div>`;
+      const unlocked = state.totalPoints >= gift.threshold;
+      html += `<div class="chain-node ${unlocked ? "unlocked" : "locked"}" tabindex="0" aria-label="${gift.name}, ${unlocked ? "unlocked" : "locked, unlocks at " + gift.threshold + " points"}">`;
+      html += unlocked ? gift.emoji : "🔒";
+      html += `<span class="chain-node-label">${gift.threshold}</span>`;
+      html += `</div>`;
+    });
+    chain.innerHTML = html;
+  }
+
+  function renderHomeMeta(){
+    document.getElementById("home-rank").textContent = getRank(state.totalPoints);
+    const next = GIFTS.find(g => state.totalPoints < g.threshold);
+    const chip = document.getElementById("home-next-reward");
+    if(next){
+      const remaining = next.threshold - state.totalPoints;
+      chip.textContent = `${next.emoji} ${next.name} (${remaining} pts away)`;
+    }else{
+      chip.textContent = "All rewards collected! 👑";
+    }
+  }
+
+  /* ===================== QUIZ FLOW ===================== */
+
+  function startRound(){
+    state.roundQuestions = shuffle(QUESTIONS).slice(0, ROUND_SIZE);
+    state.currentIndex = 0;
+    state.sessionPoints = 0;
+    state.correctCount = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    showScreen("screen-quiz");
+    loadQuestion();
+  }
+
+  function loadQuestion(){
+    state.answered = false;
+    const q = state.roundQuestions[state.currentIndex];
+
+    document.getElementById("quiz-progress").textContent =
+      `QUESTION ${String(state.currentIndex + 1).padStart(2,"0")} / ${ROUND_SIZE}`;
+
+    const num = String(state.currentIndex + 1).padStart(2,"0");
+    document.getElementById("quiz-filename").textContent = `question_${num}.dsa`;
+
+    const diffEl = document.getElementById("quiz-diff");
+    diffEl.textContent = q.diff;
+    diffEl.className = `quiz-diff ${q.diff}`;
+
+    document.getElementById("question-text").textContent = q.q;
+
+    const grid = document.getElementById("options-grid");
+    const letters = ["A","B","C","D"];
+    grid.innerHTML = "";
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      btn.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${opt}</span>`;
+      btn.addEventListener("click", () => selectOption(idx));
+      grid.appendChild(btn);
+    });
+
+    document.getElementById("feedback-area").innerHTML = "";
+    document.getElementById("btn-next").style.display = "none";
+
+    updateStreakBadge();
+    startTimer();
+  }
+
+  function updateStreakBadge(){
+    const mult = getMultiplier(state.streak);
+    document.getElementById("quiz-streak").innerHTML =
+      `<span class="streak-fire">🔥</span> Streak: ${state.streak} (x${mult})`;
+  }
+
+  function startTimer(){
+    state.timeLeft = TIME_PER_Q;
+    updateTimerDisplay();
+    if(state.timerId) clearInterval(state.timerId);
+    state.timerId = setInterval(() => {
+      state.timeLeft--;
+      updateTimerDisplay();
+      if(state.timeLeft <= 0){
+        clearInterval(state.timerId);
+        if(!state.answered) selectOption(-1);
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay(){
+    document.getElementById("timer-text").textContent = `${state.timeLeft}s`;
+    const fill = document.getElementById("timer-fill");
+    const pct = Math.max(0, (state.timeLeft / TIME_PER_Q) * 100);
+    fill.style.width = `${pct}%`;
+    fill.classList.toggle("low", state.timeLeft <= 5);
+  }
+
+  function selectOption(selectedIdx){
+    if(state.answered) return;
+    state.answered = true;
+    clearInterval(state.timerId);
+
+    const q = state.roundQuestions[state.currentIndex];
+    const options = document.querySelectorAll("#options-grid .option");
+    const isCorrect = selectedIdx === q.correct;
+
+    options.forEach((btn, idx) => {
+      btn.classList.add("disabled");
+      if(idx === q.correct) btn.classList.add("correct");
+      else if(idx === selectedIdx) btn.classList.add("incorrect");
+    });
+
+    const feedbackArea = document.getElementById("feedback-area");
+    let pointsEarned = 0;
+
+    if(isCorrect){
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      const mult = getMultiplier(state.streak);
+      pointsEarned = Math.round(BASE_POINTS[q.diff] * mult);
+      state.sessionPoints += pointsEarned;
+      state.correctCount++;
+
+      feedbackArea.innerHTML = `
+        <div class="feedback correct">
+          <p class="feedback-title correct">Correct! <span class="feedback-points">+${pointsEarned} pts</span></p>
+          <p class="feedback-exp">${q.exp}</p>
+        </div>`;
+    }else{
+      state.streak = 0;
+      const reason = selectedIdx === -1 ? "Time's up — " : "Not quite — ";
+      feedbackArea.innerHTML = `
+        <div class="feedback incorrect">
+          <p class="feedback-title incorrect">${reason}the correct answer is highlighted above.</p>
+          <p class="feedback-exp">${q.exp}</p>
+        </div>`;
+    }
+
+    updateStreakBadge();
+
+    const nextBtn = document.getElementById("btn-next");
+    nextBtn.textContent = (state.currentIndex + 1 < ROUND_SIZE) ? "Next Question" : "See Results";
+    nextBtn.style.display = "inline-block";
+  }
+
+  function nextQuestion(){
+    if(state.currentIndex + 1 < ROUND_SIZE){
+      state.currentIndex++;
+      loadQuestion();
+    }else{
+      endRound();
+    }
+  }
+
+  /* ===================== RESULTS ===================== */
+
+  function endRound(){
+    const oldTotal = state.totalPoints;
+    state.totalPoints += state.sessionPoints;
+
+    const newlyUnlocked = [];
+    GIFTS.forEach((gift, i) => {
+      if(oldTotal < gift.threshold && state.totalPoints >= gift.threshold && !state.unlockedGifts.includes(i)){
+        newlyUnlocked.push(i);
+        state.unlockedGifts.push(i);
+      }
+    });
+
+    saveProgress();
+    renderPoints();
+    renderNodeChain();
+    renderHomeMeta();
+
+    const accuracy = Math.round((state.correctCount / ROUND_SIZE) * 100);
+    document.getElementById("res-correct").textContent = `${state.correctCount}/${ROUND_SIZE}`;
+    document.getElementById("res-accuracy").textContent = `${accuracy}%`;
+    document.getElementById("res-earned").textContent = `+${state.sessionPoints}`;
+    document.getElementById("res-best-streak").textContent = state.bestStreak;
+
+    let summary;
+    if(accuracy >= 80) summary = "Sharp traversal — your fundamentals are solid.";
+    else if(accuracy >= 50) summary = "Solid round. A bit more review and you'll be flying through these.";
+    else summary = "Good effort — every wrong answer is a concept worth revisiting.";
+    document.getElementById("results-summary").textContent = summary;
+
+    const noteWrap = document.getElementById("unlock-note-wrap");
+    if(newlyUnlocked.length > 0){
+      noteWrap.innerHTML = `<div class="unlock-note">🎉 You unlocked ${newlyUnlocked.length === 1 ? "a new reward" : newlyUnlocked.length + " new rewards"} on the chain!</div>`;
+    }else{
+      noteWrap.innerHTML = "";
+    }
+
+    showScreen("screen-results");
+
+    if(newlyUnlocked.length > 0){
+      state.giftQueue = newlyUnlocked.slice();
+      showNextGiftModal();
+    }
+  }
+
+  /* ===================== GIFT MODAL & CONFETTI ===================== */
+
+  function showNextGiftModal(){
+    if(state.giftQueue.length === 0) return;
+    const giftIndex = state.giftQueue.shift();
+    const gift = GIFTS[giftIndex];
+
+    document.getElementById("modal-icon").textContent = gift.emoji;
+    document.getElementById("modal-title").textContent = gift.name;
+    document.getElementById("modal-desc").textContent = gift.desc;
+    document.getElementById("gift-modal").classList.add("active");
+    spawnConfetti();
+  }
+
+  function closeGiftModal(){
+    document.getElementById("gift-modal").classList.remove("active");
+    if(state.giftQueue.length > 0){
+      setTimeout(showNextGiftModal, 300);
+    }
+  }
+
+  function spawnConfetti(){
+    const layer = document.getElementById("confetti-layer");
+    const colors = ["#ffc94a","#5cd6c0","#8b7cf6","#ff5c7a"];
+    for(let i = 0; i < 40; i++){
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animation = `confettiFall ${2 + Math.random() * 1.5}s ease-in forwards`;
+      piece.style.animationDelay = (Math.random() * 0.5) + "s";
+      layer.appendChild(piece);
+      setTimeout(() => piece.remove(), 4000);
+    }
+  }
+
+  /* ===================== GIFT GALLERY ===================== */
+
+  function renderGiftsScreen(){
+    const grid = document.getElementById("gift-grid");
+    grid.innerHTML = "";
+    GIFTS.forEach(gift => {
+      const unlocked = state.totalPoints >= gift.threshold;
+      const card = document.createElement("div");
+      card.className = `gift-card ${unlocked ? "unlocked" : ""}`;
+      card.innerHTML = `
+        <div class="gift-icon">${unlocked ? gift.emoji : "🔒"}</div>
+        <div class="gift-info">
+          <p class="gift-name">${gift.name}</p>
+          <p class="gift-desc">${gift.desc}</p>
+        </div>
+        <div class="gift-meta">
+          <span class="threshold">${gift.threshold} pts</span>
+          <span class="status">${unlocked ? "Unlocked" : "Locked"}</span>
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    const next = GIFTS.find(g => state.totalPoints < g.threshold);
+    const banner = document.getElementById("gifts-next-banner");
+    if(next){
+      const remaining = next.threshold - state.totalPoints;
+      banner.innerHTML = `You're <strong>${remaining} pts</strong> away from unlocking <strong>${next.emoji} ${next.name}</strong>.`;
+    }else{
+      banner.innerHTML = `🏆 You've unlocked every reward on the chain. Legendary!`;
+    }
+  }
+
+  /* ===================== RESET ===================== */
+
+  let resetArmed = false;
+  function handleReset(){
+    const btn = document.getElementById("btn-reset");
+    if(!resetArmed){
+      resetArmed = true;
+      btn.textContent = "Click again to confirm reset";
+      setTimeout(() => {
+        resetArmed = false;
+        btn.textContent = "Reset all progress";
+      }, 4000);
+      return;
+    }
+    resetArmed = false;
+    state.totalPoints = 0;
+    state.unlockedGifts = [];
+    saveProgress();
+    renderPoints();
+    renderNodeChain();
+    renderHomeMeta();
+    renderGiftsScreen();
+    document.getElementById("btn-reset").textContent = "Reset all progress";
+  }
+
+  /* ===================== INIT ===================== */
+
+  async function init(){
+    await loadProgress();
+    renderPoints();
+    renderNodeChain();
+    renderHomeMeta();
+
+    document.getElementById("btn-start").addEventListener("click", startRound);
+    document.getElementById("btn-view-gifts").addEventListener("click", () => {
+      renderGiftsScreen();
+      showScreen("screen-gifts");
+    });
+    document.getElementById("btn-gifts-back").addEventListener("click", () => showScreen("screen-home"));
+    document.getElementById("btn-next").addEventListener("click", nextQuestion);
+    document.getElementById("btn-play-again").addEventListener("click", startRound);
+    document.getElementById("btn-results-home").addEventListener("click", () => showScreen("screen-home"));
+    document.getElementById("modal-close").addEventListener("click", closeGiftModal);
+    document.getElementById("btn-reset").addEventListener("click", handleReset);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
